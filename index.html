@@ -1,0 +1,1241 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Pune Climate & Energy Intelligence Dashboard</title>
+    <script src="https://cdn.tailwindcss.com"></script>
+    <script src="https://cdnjs.cloudflare.com/ajax/libs/Chart.js/3.9.1/chart.min.js"></script>
+    <script src="https://cdnjs.cloudflare.com/ajax/libs/gsap/3.12.2/gsap.min.js"></script>
+    <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.4.0/css/all.min.css">
+    <style>
+        @import url('https://fonts.googleapis.com/css2?family=Sora:wght@400;600;700&family=IBM+Plex+Mono:wght@400;600&family=Crimson+Text:wght@400;600&display=swap');
+
+        * {
+            margin: 0;
+            padding: 0;
+            box-sizing: border-box;
+        }
+
+        html, body {
+            font-family: 'Sora', sans-serif;
+            background: linear-gradient(135deg, #ffffff 0%, #f8fafb 50%, #f0f5f9 100%);
+            color: #1a202c;
+            overflow-x: hidden;
+        }
+
+        .display-font {
+            font-family: 'Crimson Text', serif;
+            font-weight: 600;
+            letter-spacing: -0.5px;
+        }
+
+        .mono-font {
+            font-family: 'IBM Plex Mono', monospace;
+        }
+
+        /* Elegant subtle background texture */
+        body::before {
+            content: '';
+            position: fixed;
+            top: 0;
+            left: 0;
+            width: 100%;
+            height: 100%;
+            background-image: 
+                radial-gradient(circle at 20% 50%, rgba(34, 197, 94, 0.03) 0%, transparent 50%),
+                radial-gradient(circle at 80% 80%, rgba(59, 130, 246, 0.02) 0%, transparent 50%),
+                radial-gradient(circle at 40% 20%, rgba(249, 115, 22, 0.02) 0%, transparent 50%);
+            pointer-events: none;
+            z-index: -1;
+        }
+
+        /* Header */
+        .header {
+            background: white;
+            border-bottom: 2px solid #f0f5f9;
+            
+            box-shadow: 0 4px 20px rgba(0, 0, 0, 0.04);
+        }
+
+        .header-content {
+            max-width: 2000px;
+            margin: 0 auto;
+            display: flex;
+            align-items: center;
+            justify-content: space-between;
+        }
+
+        .header-left {
+            display: flex;
+            align-items: center;
+            gap: 16px;
+        }
+
+        .header-center {
+            flex: 1;
+            text-align: center;
+        }
+
+        .header-right {
+            display: flex;
+            align-items: center;
+            gap: 16px;
+        }
+
+        .header-icon {
+            position: relative;
+            font-size: 20px;
+            color: #64748b;
+            cursor: pointer;
+            padding: 8px;
+            border-radius: 8px;
+            transition: all 0.2s ease;
+        }
+
+        .header-icon:hover {
+            background: rgba(100, 116, 139, 0.1);
+            color: #475569;
+        }
+
+        .notification-badge {
+            position: absolute;
+            top: 4px;
+            right: 4px;
+            width: 8px;
+            height: 8px;
+            background: #ef4444;
+            border-radius: 50%;
+            border: 2px solid white;
+        }
+
+        .header-logo {
+            width: 250px;
+        }
+
+        .header-logo img {
+            width: 100%;
+            object-fit: cover;
+        }
+
+        .header h1 {
+            font-size: 28px;
+            color: #0f172a;
+            font-weight: 700;
+        }
+
+        .header-subtitle {
+            font-size: 13px;
+            color: #64748b;
+            margin-top: 2px;
+        }
+
+        .header-controls {
+            display: flex;
+            align-items: center;
+            gap: 20px;
+        }
+
+        .time-display {
+            text-align: right;
+        }
+
+        .time-display p:first-child {
+            font-size: 14px;
+            font-weight: 600;
+            color: #22c55e;
+        }
+
+        .time-display p:last-child {
+            font-size: 12px;
+            color: #94a3b8;
+        }
+
+        /* Main Container */
+        .container-main {
+            max-width: 2000px;
+            margin: 0 auto;
+            padding: 40px;
+        }
+
+        /* KPI Cards */
+        .kpi-grid {
+            display: grid;
+            grid-template-columns: repeat(auto-fit, minmax(240px, 1fr));
+            gap: 24px;
+            margin-bottom: 40px;
+        }
+
+        .kpi-card {
+            background: white;
+            border-radius: 16px;
+            padding: 12px;
+            box-shadow: 0 2px 16px rgba(0, 0, 0, 0.06);
+            border-left: 4px solid;
+            position: relative;
+            overflow: hidden;
+            transition: all 0.3s cubic-bezier(0.4, 0, 0.2, 1);
+        }
+
+        .kpi-card::before {
+            content: '';
+            position: absolute;
+            top: -50%;
+            right: -50%;
+            width: 200px;
+            height: 100px;
+            border-radius: 50%;
+            opacity: 0.05;
+        }
+
+        .kpi-card:hover {
+            transform: translateY(-8px);
+            box-shadow: 0 12px 32px rgba(0, 0, 0, 0.1);
+        }
+
+        .kpi-card.green {
+            border-left-color: #22c55e;
+        }
+
+        .kpi-card.green::before {
+            background: #22c55e;
+        }
+
+        .kpi-card.blue {
+            border-left-color: #3b82f6;
+        }
+
+        .kpi-card.blue::before {
+            background: #3b82f6;
+        }
+
+        .kpi-card.orange {
+            border-left-color: #f97316;
+        }
+
+        .kpi-card.orange::before {
+            background: #f97316;
+        }
+
+        .kpi-card.red {
+            border-left-color: #ef4444;
+        }
+
+        .kpi-card.red::before {
+            background: #ef4444;
+        }
+
+        .kpi-header {
+            display: flex;
+            align-items: center;
+            justify-content: space-between;
+            margin-bottom: 16px;
+        }
+
+        .kpi-label {
+            font-size: 13px;
+            font-weight: 600;
+            color: #64748b;
+            text-transform: uppercase;
+            letter-spacing: 0.5px;
+        }
+
+        .kpi-icon {
+            font-size: 24px;
+        }
+
+        .kpi-value {
+            font-size: 36px;
+            font-weight: 700;
+            color: #0f172a;
+            margin-bottom: 8px;
+            
+        }
+
+        .kpi-change {
+            font-size: 13px;
+            font-weight: 600;
+            display: flex;
+            align-items: center;
+            gap: 6px;
+        }
+
+        .kpi-change.positive {
+            color: #22c55e;
+        }
+
+        .kpi-change.negative {
+            color: #ef4444;
+        }
+
+        .kpi-change.neutral {
+            color: #f97316;
+        }
+
+        /* Main Content Grid */
+        .content-grid {
+            display: grid;
+            grid-template-columns: 1.5fr 1fr;
+            gap: 24px;
+            margin-bottom: 24px;
+        }
+
+        /* Chart Cards */
+        .chart-card {
+            background: white;
+            border-radius: 16px;
+            padding: 28px;
+            box-shadow: 0 2px 16px rgba(0, 0, 0, 0.06);
+            transition: all 0.3s ease;
+        }
+        
+        .chart-card:hover {
+            box-shadow: 0 8px 24px rgba(0, 0, 0, 0.08);
+        }
+
+        .card-header {
+            display: flex;
+            align-items: center;
+            justify-content: space-between;
+            margin-bottom: 24px;
+            padding-bottom: 16px;
+            border-bottom: 2px solid #f0f5f9;
+        }
+
+        .card-title {
+            font-size: 18px;
+            font-weight: 700;
+            color: #0f172a;
+        }
+
+        .card-action {
+            font-size: 12px;
+            color: #22c55e;
+            font-weight: 600;
+            cursor: pointer;
+            text-transform: uppercase;
+            letter-spacing: 0.5px;
+            transition: all 0.2s ease;
+        }
+
+        .card-action:hover {
+            color: #16a34a;
+        }
+
+        .chart-container {
+            position: relative;
+            height: 320px;
+            margin-bottom: 16px;
+        }
+
+        /* Insights Box */
+        .insights-box {
+            background: white;
+            border-radius: 16px;
+            padding: 28px;
+            box-shadow: 0 2px 16px rgba(0, 0, 0, 0.06);
+        }
+
+        .insights-title {
+            font-size: 18px;
+            font-weight: 700;
+            color: #0f172a;
+            margin-bottom: 20px;
+            
+        }
+
+        .insight-item {
+            padding: 16px;
+            background: #f8fafb;
+            border-radius: 12px;
+            margin-bottom: 12px;
+            border-left: 4px solid;
+            transition: all 0.2s ease;
+        }
+
+        .insight-item:hover {
+            background: #f1f5f9;
+            transform: translateX(4px);
+        }
+
+        .insight-item.positive {
+            border-left-color: #22c55e;
+        }
+
+        .insight-item.warning {
+            border-left-color: #f97316;
+        }
+
+        .insight-item.critical {
+            border-left-color: #ef4444;
+        }
+
+        .insight-label {
+            font-size: 12px;
+            font-weight: 600;
+            color: #64748b;
+            text-transform: uppercase;
+            margin-bottom: 4px;
+        }
+
+        .insight-text {
+            font-size: 14px;
+            color: #334155;
+            line-height: 1.5;
+        }
+
+        /* Map Container */
+        .map-container {
+            background: white;
+            border-radius: 16px;
+            padding: 28px;
+            box-shadow: 0 2px 16px rgba(0, 0, 0, 0.06);
+            position: relative;
+        }
+
+        .map-wrapper {
+            position: relative;
+            width: 100%;
+            background: #f8fafb;
+            border-radius: 12px;
+            overflow: hidden;
+            margin-top: 16px;
+        }
+
+        .map-svg {
+            width: 100%;
+            height: auto;
+            display: block;
+        }
+
+        .map-legend {
+            display: flex;
+            flex-wrap: wrap;
+            gap: 24px;
+            margin-top: 20px;
+            padding-top: 16px;
+            border-top: 2px solid #f0f5f9;
+        }
+
+        .legend-item {
+            display: flex;
+            align-items: center;
+            gap: 8px;
+            font-size: 13px;
+            color: #64748b;
+        }
+
+        .legend-color {
+            width: 16px;
+            height: 16px;
+            border-radius: 3px;
+            border: 1px solid #cbd5e1;
+        }
+
+        /* Status Pills */
+        .status-pill {
+            display: inline-block;
+            padding: 6px 12px;
+            border-radius: 20px;
+            font-size: 12px;
+            font-weight: 600;
+            text-transform: uppercase;
+            letter-spacing: 0.3px;
+        }
+
+        .status-good {
+            background: rgba(34, 197, 94, 0.1);
+            color: #22c55e;
+        }
+
+        .status-warning {
+            background: rgba(249, 115, 22, 0.1);
+            color: #f97316;
+        }
+
+        .status-critical {
+            background: rgba(239, 68, 68, 0.1);
+            color: #ef4444;
+        }
+
+        /* Chart Legend */
+        .chart-legend {
+            display: flex;
+            gap: 24px;
+            margin-top: 16px;
+            padding-top: 16px;
+            border-top: 2px solid #f0f5f9;
+            flex-wrap: wrap;
+        }
+
+        .legend-item {
+            display: flex;
+            align-items: center;
+            gap: 8px;
+            font-size: 13px;
+            color: #64748b;
+        }
+
+        .legend-dot {
+            width: 10px;
+            height: 10px;
+            border-radius: 50%;
+        }
+
+        /* Animation */
+        @keyframes slideInUp {
+            from {
+                opacity: 0;
+                transform: translateY(20px);
+            }
+            to {
+                opacity: 1;
+                transform: translateY(0);
+            }
+        }
+
+        .animate-in {
+            animation: slideInUp 0.6s ease-out forwards;
+        }
+
+        .stagger-1 { animation-delay: 0.1s; }
+        .stagger-2 { animation-delay: 0.2s; }
+        .stagger-3 { animation-delay: 0.3s; }
+        .stagger-4 { animation-delay: 0.4s; }
+        .stagger-5 { animation-delay: 0.5s; }
+        .stagger-6 { animation-delay: 0.6s; }
+
+        /* Two Column Layout */
+        .two-column-section {
+            display: grid;
+            grid-template-columns: 1fr 1fr;
+            gap: 24px;
+        }
+
+        /* Bottom Charts */
+        .charts-row {
+            display: grid;
+            grid-template-columns: repeat(3, 1fr);
+            gap: 24px;
+        }
+
+        /* Responsive */
+        @media (max-width: 1400px) {
+            .charts-row {
+                grid-template-columns: repeat(2, 1fr);
+            }
+
+            .content-grid {
+                grid-template-columns: 1fr;
+            }
+        }
+
+        @media (max-width: 1024px) {
+            .two-column-section {
+                grid-template-columns: 1fr;
+            }
+
+            .charts-row {
+                grid-template-columns: 1fr;
+            }
+
+            .kpi-grid {
+                grid-template-columns: repeat(2, 1fr);
+            }
+        }
+
+        @media (max-width: 768px) {
+            .header {
+                padding: 16px 20px;
+            }
+
+            .container-main {
+                padding: 20px;
+            }
+
+            .header-controls {
+                flex-direction: column;
+                gap: 12px;
+            }
+
+            .header h1 {
+                font-size: 22px;
+            }
+
+            .kpi-grid {
+                grid-template-columns: 1fr;
+            }
+
+            .card-title {
+                font-size: 16px;
+            }
+
+            .kpi-value {
+                font-size: 28px;
+            }
+
+            .chart-container {
+                height: 250px;
+            }
+        }
+
+        /* Hover effects */
+        .kpi-card {
+            cursor: pointer;
+        }
+
+        .kpi-card:active {
+            transform: translateY(-4px);
+        }
+
+        /* Taluka text styling */
+        .taluka-label {
+            font-size: 11px;
+            font-weight: 600;
+            fill: #1a202c;
+            pointer-events: none;
+        }
+
+        .district-boundary {
+            fill: none;
+            stroke: #b8860b;
+            stroke-width: 2.5;
+        }
+
+        .taluka-boundary {
+            fill: none;
+            stroke: #cbd5e1;
+            stroke-width: 1;
+        }
+
+        .taluka-zone {
+            transition: opacity 0.2s ease;
+            cursor: pointer;
+        }
+
+        .taluka-zone:hover {
+            opacity: 0.8;
+            filter: brightness(1.1);
+        }
+
+        /* Pune Map Image Styles */
+        .map-image {
+            width: 100%;
+            height: auto;
+            min-height: 400px;
+            object-fit: cover;
+            border-radius: 12px;
+            box-shadow: 0 2px 16px rgba(0, 0, 0, 0.06);
+            transition: all 0.3s ease;
+        }
+
+        .map-image:hover {
+            box-shadow: 0 8px 24px rgba(0, 0, 0, 0.08);
+        }
+
+        /* Donut Chart Container */
+        .donut-chart-container {
+            position: relative;
+            width: 100%;
+            height: 300px;
+            margin-bottom: 20px;
+        }
+    </style>
+</head>
+<body>
+    <!-- Header -->
+    <div class="header">
+        <div class="header-content">
+            <div class="header-left">
+                <div class="header-logo">
+                    <img src="logo.jpeg" alt="Logo">
+                </div>
+            </div>
+            <div class="header-center">
+                <h1>Pune Climate & Energy Dashboard</h1>
+                <p class="header-subtitle">Real-time Environmental Monitoring & Analytics Dashboard</p>
+            </div>
+            <div class="header-right">
+                <div class="header-icon">
+                    <i class="fas fa-bell"></i>
+                    <div class="notification-badge"></div>
+                </div>
+                <div class="header-icon">
+                    <i class="fas fa-user"></i>
+                </div>
+                <div class="header-icon">
+                    <i class="fas fa-cog"></i>
+                </div>
+                <div class="header-icon">
+                    <i class="fas fa-sign-out-alt"></i>
+                </div>
+            </div>
+        </div>
+    </div>
+
+    <!-- Main Container -->
+    <div class="container-main">
+        <!-- KPI Cards -->
+        <div class="kpi-grid">
+            <div class="kpi-card green animate-in stagger-1">
+                <div class="kpi-header">
+                    <span class="kpi-label">Air Quality Index</span>
+                    <span class="kpi-icon">💨</span>
+                </div>
+                <div class="kpi-value">68</div>
+                <div class="kpi-change positive">
+                    <i class="fas fa-arrow-up"></i>
+                    <span>12% improvement</span>
+                </div>
+            </div>
+
+            <div class="kpi-card blue animate-in stagger-2">
+                <div class="kpi-header">
+                    <span class="kpi-label">Temperature (°C)</span>
+                    <span class="kpi-icon">🌡️</span>
+                </div>
+                <div class="kpi-value">32.4</div>
+                <div class="kpi-change negative">
+                    <i class="fas fa-arrow-up"></i>
+                    <span>↑ 0.8°C from avg</span>
+                </div>
+            </div>
+
+            <div class="kpi-card orange animate-in stagger-3">
+                <div class="kpi-header">
+                    <span class="kpi-label">CO₂ Emissions</span>
+                    <span class="kpi-icon">🔥</span>
+                </div>
+                <div class="kpi-value">428</div>
+                <div class="kpi-change neutral">
+                    <i class="fas fa-arrow-down"></i>
+                    <span>ppm level</span>
+                </div>
+            </div>
+
+            <div class="kpi-card green animate-in stagger-4">
+                <div class="kpi-header">
+                    <span class="kpi-label">Green Coverage</span>
+                    <span class="kpi-icon">🌳</span>
+                </div>
+                <div class="kpi-value">26.4%</div>
+                <div class="kpi-change positive">
+                    <i class="fas fa-arrow-up"></i>
+                    <span>↑ 2.1% YoY</span>
+                </div>
+            </div>
+
+            <div class="kpi-card blue animate-in stagger-5">
+                <div class="kpi-header">
+                    <span class="kpi-label">Water Quality</span>
+                    <span class="kpi-icon">💧</span>
+                </div>
+                <div class="kpi-value">75</div>
+                <div class="kpi-change positive">
+                    <i class="fas fa-arrow-up"></i>
+                    <span>Stable & improving</span>
+                </div>
+            </div>
+
+            <div class="kpi-card red animate-in stagger-6">
+                <div class="kpi-header">
+                    <span class="kpi-label">Pollution Index</span>
+                    <span class="kpi-icon">⚠️</span>
+                </div>
+                <div class="kpi-value">4.2</div>
+                <div class="kpi-change neutral">
+                    <i class="fas fa-arrow-up"></i>
+                    <span>Moderate</span>
+                </div>
+            </div>
+        </div>
+        
+
+        <div style="margin-top: 24px;">
+            
+    <div style="margin-top: 24px; margin-bottom: 24px;">
+        <div class="charts-row" style="display: flex; gap: 16px; align-items: stretch; flex-wrap: nowrap; overflow-x: auto;">
+        
+        <!-- Pune District Map -->
+        <div class="map-container animate-in stagger-5">
+            <div class="card-header" style="border: none; padding: 0 0 16px 0; margin: 0 0 16px 0;">
+                <span class="card-title">Pune District Climate Zones</span>
+                <span class="card-action">Interactive</span>
+            </div>
+            <div class="map-wrapper">
+                <img src="pune-map-slide2.png" alt="Pune District Map" class="map-image" 
+                     onerror="this.src='https://www.collidu.com/presentation-pune-map.png'">
+            </div>
+            <div class="map-legend">
+                <div class="legend-item">
+                    <div class="legend-color" style="background: rgba(34, 197, 94, 0.2); border-color: #22c55e;"></div>
+                    <span>Green Zone (Low Risk)</span>
+                </div>
+                <div class="legend-item">
+                    <div class="legend-color" style="background: rgba(249, 115, 22, 0.2); border-color: #f97316;"></div>
+                    <span>Industrial Zone</span>
+                </div>
+                <div class="legend-item">
+                    <div class="legend-color" style="background: rgba(59, 130, 246, 0.2); border-color: #3b82f6;"></div>
+                    <span>Urban Zone</span>
+                </div>
+                <div class="legend-item">
+                    <div class="legend-color" style="background: rgba(251, 146, 60, 0.2); border-color: #fb923c;"></div>
+                    <span>Pune City</span>
+                </div>
+            </div>
+        </div>
+
+        <!-- Carbon & Emissions Chart -->
+        <div class="chart-card animate-in stagger-5">
+            <div class="card-header">
+                <span class="card-title">CO₂ & Emissions Analysis</span>
+                <span class="card-action">Report</span>
+            </div>
+            <div class="chart-container">
+                <canvas id="carbonChart"></canvas>
+            </div>
+            <div class="chart-legend">
+                <div class="legend-item">
+                    <div class="legend-dot" style="background: #f97316;"></div>
+                    <span>CO₂</span>
+                </div>
+                <div class="legend-item">
+                    <div class="legend-dot" style="background: #6366f1;"></div>
+                    <span>Particulates</span>
+                </div>
+            </div>
+        </div>
+
+        <!-- Green Coverage Chart -->
+        <div class="chart-card animate-in stagger-5">
+            <div class="card-header">
+                <span class="card-title">Green Coverage by Taluka</span>
+                <span class="card-action">Details</span>
+            </div>
+            <div class="chart-container">
+                <canvas id="greenCoverageChart"></canvas>
+            </div>
+        </div>
+
+        <!-- Rainfall Distribution Chart -->
+        <div class="chart-card animate-in stagger-5">
+            <div class="card-header">
+                <span class="card-title">Rainfall Distribution (Monthly)</span>
+                <span class="card-action">Archive</span>
+            </div>
+            <div class="chart-container">
+                <canvas id="rainfallChart"></canvas>
+            </div>
+        </div>
+    </div>
+</div>
+        </div>
+
+        <!-- Two Column Section: Charts and Map -->
+        <div class="two-column-section">
+            <!-- Left: Charts -->
+            <div style="display: grid; gap: 24px;">
+                <!-- Air Quality Trend Chart -->
+                <div class="chart-card animate-in stagger-3">
+                    <div class="card-header">
+                        <span class="card-title">Air Quality Trend (Last 30 Days)</span>
+                        <span class="card-action">Export</span>
+                    </div>
+                    <div class="chart-container">
+                        <canvas id="airQualityChart"></canvas>
+                    </div>
+                    <div class="chart-legend">
+                        <div class="legend-item">
+                            <div class="legend-dot" style="background: #22c55e;"></div>
+                            <span>Good Days</span>
+                        </div>
+                        <div class="legend-item">
+                            <div class="legend-dot" style="background: #f97316;"></div>
+                            <span>Moderate</span>
+                        </div>
+                        <div class="legend-item">
+                            <div class="legend-dot" style="background: #ef4444;"></div>
+                            <span>Poor</span>
+                        </div>
+                    </div>
+                </div>
+
+                <!-- Temperature & Humidity Chart -->
+                <div class="chart-card animate-in stagger-4">
+                    <div class="card-header">
+                        <span class="card-title">Temperature & Humidity Profile</span>
+                        <span class="card-action">View Details</span>
+                    </div>
+                    <div class="chart-container">
+                        <canvas id="tempHumidityChart"></canvas>
+                    </div>
+                    <div class="chart-legend">
+                        <div class="legend-item">
+                            <div class="legend-dot" style="background: #ef4444;"></div>
+                            <span>Temperature (°C)</span>
+                        </div>
+                        <div class="legend-item">
+                            <div class="legend-dot" style="background: #3b82f6;"></div>
+                            <span>Humidity (%)</span>
+                        </div>
+                    </div>
+                </div>
+            </div>
+
+            <!-- Right: Map + Insights -->
+                
+                <!-- Top Insights -->
+                <div class="insights-box animate-in stagger-5 mt-24px">
+
+                    <!-- Donut Chart -->
+                    <div class="donut-chart-container">
+                        <canvas id="sectorDonutChart"></canvas>
+                    </div>
+                    <div class="insights-title">🎯 Top Insights</div>
+
+
+                    <div class="insight-item positive">
+                        <div class="insight-label">✓ Positive</div>
+                        <div class="insight-text">Green cover increased by 2.1% - urban forest initiatives succeeding</div>
+                    </div>
+
+                    <div class="insight-item warning">
+                        <div class="insight-label">⚠ Alert</div>
+                        <div class="insight-text">Temperature rising in Daund & Indapur talukas. Heat advisory issued</div>
+                    </div>
+
+                    <div class="insight-item positive">
+                        <div class="insight-label">✓ Achievement</div>
+                        <div class="insight-text">Solar energy adoption hit 45 MW - reducing grid carbon footprint</div>
+                    </div>
+
+                    <div class="insight-item critical">
+                        <div class="insight-label">🔴 Critical</div>
+                        <div class="insight-text">Air quality degradation in Pune City & Shirur talukas - action needed</div>
+                    </div>
+                </div>
+            </div>
+        </div>
+
+        <!-- Bottom Charts -->
+        
+    </div>
+
+    <script>
+
+        // Center Text Plugin for Donut Chart
+        const centerTextPlugin = {
+            id: 'centerText',
+            afterDraw: (chart) => {
+                const { ctx, chartArea: { width, height } } = chart;
+                ctx.save();
+                ctx.font = 'bold 24px "Sora", sans-serif';
+                ctx.fillStyle = '#1e293b';
+                ctx.textAlign = 'center';
+                ctx.textBaseline = 'middle';
+                ctx.fillText('82%', width / 2, height / 2);
+
+                ctx.font = '600 12px "Sora", sans-serif';
+                ctx.fillStyle = '#64748b';
+                ctx.fillText('Avg Score', width / 2, (height / 2) + 25);
+                ctx.restore();
+            }
+        };
+
+        // Chart Configuration
+        const chartConfig = {
+            responsive: true,
+            maintainAspectRatio: false,
+            plugins: {
+                legend: {
+                    display: false
+                }
+            },
+            scales: {
+                y: {
+                    beginAtZero: true,
+                    border: { display: false },
+                    grid: { color: '#f0f5f9', drawBorder: false },
+                    ticks: { color: '#94a3b8', font: { family: "'Sora', sans-serif" } }
+                },
+                x: {
+                    border: { display: false },
+                    grid: { display: false },
+                    ticks: { color: '#94a3b8', font: { family: "'Sora', sans-serif" } }
+                }
+            }
+        };
+
+        // Air Quality Chart
+        const ctx1 = document.getElementById('airQualityChart').getContext('2d');
+        new Chart(ctx1, {
+            type: 'line',
+            data: {
+                labels: ['Feb 1', 'Feb 5', 'Feb 10', 'Feb 15', 'Feb 20', 'Feb 25', 'Feb 28'],
+                datasets: [{
+                    label: 'AQI',
+                    data: [72, 68, 65, 70, 68, 64, 68],
+                    borderColor: '#22c55e',
+                    backgroundColor: 'rgba(34, 197, 94, 0.1)',
+                    borderWidth: 3,
+                    fill: true,
+                    tension: 0.4,
+                    pointBackgroundColor: '#22c55e',
+                    pointBorderColor: '#fff',
+                    pointBorderWidth: 2,
+                    pointRadius: 5,
+                    pointHoverRadius: 7
+                }]
+            },
+            options: chartConfig
+        });
+
+        // Temperature & Humidity Chart
+        const ctx2 = document.getElementById('tempHumidityChart').getContext('2d');
+        new Chart(ctx2, {
+            type: 'line',
+            data: {
+                labels: ['Mon', 'Tue', 'Wed', 'Thu', 'Fri', 'Sat', 'Sun'],
+                datasets: [
+                    {
+                        label: 'Temperature',
+                        data: [29, 31, 32, 34, 32, 30, 28],
+                        borderColor: '#ef4444',
+                        backgroundColor: 'rgba(239, 68, 68, 0.1)',
+                        borderWidth: 3,
+                        fill: true,
+                        tension: 0.4,
+                        pointBackgroundColor: '#ef4444',
+                        pointBorderColor: '#fff',
+                        pointBorderWidth: 2,
+                        pointRadius: 5,
+                        yAxisID: 'y'
+                    },
+                    {
+                        label: 'Humidity',
+                        data: [55, 58, 60, 52, 58, 62, 65],
+                        borderColor: '#3b82f6',
+                        backgroundColor: 'rgba(59, 130, 246, 0.1)',
+                        borderWidth: 3,
+                        fill: true,
+                        tension: 0.4,
+                        pointBackgroundColor: '#3b82f6',
+                        pointBorderColor: '#fff',
+                        pointBorderWidth: 2,
+                        pointRadius: 5,
+                        yAxisID: 'y1'
+                    }
+                ]
+            },
+            options: {
+                ...chartConfig,
+                scales: {
+                    ...chartConfig.scales,
+                    y: {
+                        ...chartConfig.scales.y,
+                        position: 'left',
+                        title: { display: true, text: 'Temperature (°C)' }
+                    },
+                    y1: {
+                        type: 'linear',
+                        position: 'right',
+                        border: { display: false },
+                        grid: { display: false },
+                        title: { display: true, text: 'Humidity (%)' },
+                        ticks: { color: '#94a3b8' }
+                    }
+                }
+            }
+        });
+
+        // Carbon & Emissions Chart
+        const ctx3 = document.getElementById('carbonChart').getContext('2d');
+        new Chart(ctx3, {
+            type: 'bar',
+            data: {
+                labels: ['Week 1', 'Week 2', 'Week 3', 'Week 4'],
+                datasets: [
+                    {
+                        label: 'CO₂ (ppm)',
+                        data: [425, 427, 429, 428],
+                        backgroundColor: '#f97316',
+                        borderRadius: 8,
+                        borderSkipped: false
+                    },
+                    {
+                        label: 'Particulates (µg/m³)',
+                        data: [62, 58, 65, 60],
+                        backgroundColor: '#6366f1',
+                        borderRadius: 8,
+                        borderSkipped: false
+                    }
+                ]
+            },
+            options: chartConfig
+        });
+
+        // Green Coverage Chart
+        const ctx4 = document.getElementById('greenCoverageChart').getContext('2d');
+        new Chart(ctx4, {
+            type: 'bar',
+            data: {
+                labels: ['Junnar', 'Khed', 'Shirur', 'Mulshi', 'Velhe', 'Bhor'],
+                datasets: [{
+                    label: 'Green Coverage %',
+                    data: [32, 28, 24, 38, 26, 22],
+                    backgroundColor: [
+                        '#22c55e',
+                        '#4ade80',
+                        '#86efac',
+                        '#22c55e',
+                        '#4ade80',
+                        '#86efac'
+                    ],
+                    borderRadius: 8,
+                    borderSkipped: false
+                }]
+            },
+            options: chartConfig
+        });
+
+        // Rainfall Chart
+        const ctx5 = document.getElementById('rainfallChart').getContext('2d');
+        new Chart(ctx5, {
+            type: 'line',
+            data: {
+                labels: ['Jan', 'Feb', 'Mar', 'Apr', 'May', 'Jun', 'Jul', 'Aug', 'Sep', 'Oct', 'Nov', 'Dec'],
+                datasets: [{
+                    label: 'Rainfall (mm)',
+                    data: [15, 18, 22, 35, 65, 145, 210, 185, 120, 55, 25, 10],
+                    borderColor: '#3b82f6',
+                    backgroundColor: 'rgba(59, 130, 246, 0.1)',
+                    borderWidth: 3,
+                    fill: true,
+                    tension: 0.4,
+                    pointBackgroundColor: '#3b82f6',
+                    pointBorderColor: '#fff',
+                    pointBorderWidth: 2,
+                    pointRadius: 5
+                }]
+            },
+            options: chartConfig
+        });
+
+        // Sector Donut Chart
+        const ctx6 = document.getElementById('sectorDonutChart').getContext('2d');
+        new Chart(ctx6, {
+            type: 'doughnut',
+            data: {
+                labels: ['HEALTH', 'AGRICULTURE', 'EDUCATION', 'WATER RESOURCES'],
+                datasets: [{
+                    data: [92, 78, 85, 64],
+                    backgroundColor: [
+                        '#22c55e',  // Green for HEALTH
+                        '#f97316',  // Orange for AGRICULTURE
+                        '#3b82f6',  // Blue for EDUCATION
+                        '#8b5cf6'   // Purple for WATER RESOURCES
+                    ],
+                    borderColor: '#ffffff',
+                    borderWidth: 3,
+                    borderAlign: 'inner',
+                    spacing: 8,  // This adds gaps between segments
+                    hoverBorderWidth: 5,
+                    hoverOffset: 15,
+                    borderRadius: 10,  // Rounded edges for segments
+                    cutout: '75%'
+                }]
+            },
+            options: {
+                responsive: true,
+                maintainAspectRatio: false,
+                circumference: 360, // Full circle
+                rotation: -90, // Start from top
+                plugins: {
+                    legend: {
+                        display: true,
+                        position: 'bottom',
+                        labels: {
+                            padding: 15,
+                            usePointStyle: true,
+                            pointStyle: 'rectRounded',
+                            font: {
+                                family: "'Sora', sans-serif",
+                                size: 11,
+                                weight: 600
+                            },
+                            color: '#1e293b'
+                        }
+                    },
+                    tooltip: {
+                        backgroundColor: 'rgba(255, 255, 255, 0.95)',
+                        titleColor: '#1e293b',
+                        bodyColor: '#64748b',
+                        borderColor: '#e2e8f0',
+                        borderWidth: 1,
+                        cornerRadius: 8,
+                        padding: 12,
+                        displayColors: false,
+                        callbacks: {
+                            label: function(context) {
+                                return `${context.label}: ${context.parsed}%`;
+                            },
+                            afterLabel: function(context) {
+                                const value = context.parsed;
+                                let status = '';
+                                let color = '';
+
+                                if (value >= 90) {
+                                    status = 'Excellent';
+                                    color = '#22c55e';
+                                } else if (value >= 80) {
+                                    status = 'Good';
+                                    color = '#3b82f6';
+                                } else if (value >= 70) {
+                                    status = 'Fair';
+                                    color = '#f97316';
+                                } else {
+                                    status = 'Needs Attention';
+                                    color = '#ef4444';
+                                }
+
+                                return [`Status: ${status}`];
+                            }
+                        }
+                    }
+                },
+                elements: {
+                    arc: {
+                        borderWidth: 3,
+                        borderColor: '#ffffff'
+                    }
+                },
+                animation: {
+                    animateScale: true,
+                    animateRotate: true,
+                    duration: 1500,
+                    easing: 'easeOutQuart'
+                },
+                layout: {
+                    padding: {
+                        top: 10,
+                        bottom: 10
+                    }
+                }
+            },
+            plugins: [centerTextPlugin]
+        });
+
+        // Hover effect on map zones
+        document.querySelectorAll('.taluka-zone').forEach(zone => {
+            zone.addEventListener('mouseenter', function() {
+                this.style.opacity = '0.8';
+            });
+            zone.addEventListener('mouseleave', function() {
+                this.style.opacity = '1';
+            });
+        });
+        
+    </script>
+</body>
+</html>
